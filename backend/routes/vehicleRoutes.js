@@ -6,7 +6,7 @@ const {
   createVehicle,
   updateVehicle,
   deleteVehicle,
-} = require('../controllers/vehicleController');
+} = require('../controllers/VehicleController');
 
 const authMiddleware = require('../middleware/authMiddleware');
 const protect =
