@@ -1,14 +1,27 @@
 const Vehicle = require('../models/Vehicle');
 const Service = require('../models/Service');
 
+const getUserId = (req) => req.user._id || req.user.id;
+
 exports.getVehicles = async (req, res) => {
   try {
+    const hasOwnerField = Boolean(Vehicle.schema.path('owner'));
     const hasUserField = Boolean(Vehicle.schema.path('user'));
-    const filter =
-      req.user.role === 'admin' || !hasUserField ? {} : { user: req.user._id };
+    const userId = getUserId(req);
+
+    let filter = {};
+    if (req.user.role !== 'admin') {
+      if (hasOwnerField) {
+        filter = { owner: userId };
+      } else if (hasUserField) {
+        filter = { user: userId };
+      }
+    }
 
     const query = Vehicle.find(filter).sort({ createdAt: -1 });
-    if (hasUserField) {
+    if (hasOwnerField) {
+      query.populate('owner', 'name email');
+    } else if (hasUserField) {
       query.populate('user', 'name email');
     }
 
@@ -23,28 +36,29 @@ exports.createVehicle = async (req, res) => {
   try {
     const { make, model, year, licensePlate, mileage } = req.body;
     if (!make || !model || !year || !licensePlate) {
-      return res.status(400).json({ message: 'Make, model, year, and license plate are required' });
-    }
-    if (Number(mileage) < 0) {
-      return res.status(400).json({ message: 'Mileage cannot be negative' });
+      return res.status(400).json({
+        message: 'Make, model, manufacture year, and license plate are required',
+      });
     }
 
+    const userId = getUserId(req);
     const payload = {
       make: make.trim(),
       model: model.trim(),
       year: Number(year),
       licensePlate: licensePlate.toUpperCase().trim(),
       mileage: Number(mileage || 0),
+      owner: userId,
     };
 
     if (Vehicle.schema.path('user')) {
-      payload.user = req.user._id;
+      payload.user = userId;
     }
 
     const vehicle = await Vehicle.create(payload);
     res.status(201).json(vehicle);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(400).json({ message: err.message });
   }
 };
 
@@ -61,7 +75,9 @@ exports.updateVehicle = async (req, res) => {
     vehicle.make = make ? make.trim() : vehicle.make;
     vehicle.model = model ? model.trim() : vehicle.model;
     vehicle.year = year !== undefined ? Number(year) : vehicle.year;
-    vehicle.licensePlate = licensePlate ? licensePlate.toUpperCase().trim() : vehicle.licensePlate;
+    vehicle.licensePlate = licensePlate
+      ? licensePlate.toUpperCase().trim()
+      : vehicle.licensePlate;
     vehicle.mileage = mileage !== undefined ? Number(mileage) : vehicle.mileage;
 
     const updated = await vehicle.save();
