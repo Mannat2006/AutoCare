@@ -5,6 +5,8 @@ require('dotenv').config();
 
 const authRoutes = require('./routes/authRoutes');
 const vehicleRoutes = require('./routes/vehicleRoutes');
+const serviceRoutes = require('./routes/serviceRoutes');
+const fuelRoutes = require('./routes/fuelRoutes');
 
 const app = express();
 
@@ -30,6 +32,8 @@ app.use(async (req, res, next) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/vehicles', vehicleRoutes);
+app.use('/api/services', serviceRoutes);
+app.use('/api/fuel', fuelRoutes);
 
 if (require.main === module) {
   const PORT = process.env.PORT || 5000;
