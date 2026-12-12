@@ -26,19 +26,26 @@ function Services() {
   const [toast, setToast] = useState({ message: '', type: 'success' });
 
   const fetchAll = async () => {
+    setLoading(true);
     try {
-      const [vRes, sRes] = await Promise.all([
-        API.get('/vehicles'),
-        API.get('/services'),
-      ]);
+      const vRes = await API.get('/vehicles');
       const vList = Array.isArray(vRes.data) ? vRes.data : [];
-      const sList = Array.isArray(sRes.data) ? sRes.data : [];
       setVehicles(vList);
-      setServices(sList);
       setForm((prev) => ({
         ...prev,
         vehicle: prev.vehicle || vList[0]?._id || '',
       }));
+    } catch (err) {
+      setToast({
+        message: err.response?.data?.message || 'Failed to load vehicles',
+        type: 'error',
+      });
+    }
+
+    try {
+      const sRes = await API.get('/services');
+      const sList = Array.isArray(sRes.data) ? sRes.data : [];
+      setServices(sList);
     } catch (err) {
       setToast({
         message: err.response?.data?.message || 'Failed to load service logs',
